@@ -5,16 +5,65 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - run: npm i -g @bubblewrap/cli
-      - run: bubblewrap init --manifest=https://papaya-blancmange-0465b5.netlify.app/manifest.json --packageId=com.easyride.app --name="EasyRide" --display=standalone --themeColor="#000000" --backgroundColor="#ffffff" --startUrl="/" --enableNotifications --shortcuts=true --jdkPath=$JAVA_HOME --androidSdkPath=$ANDROID_HOME
-      - run: bubblewrap build
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+      - name: Create WebView app
+        run: |
+          mkdir -p app/src/main/java/com/easyride/app
+          cat > settings.gradle << 'S_EOF'
+          rootProject.name='EasyRide'
+          include ':app'
+          S_EOF
+          cat > build.gradle << 'B_EOF'
+          buildscript { repositories { google(); mavenCentral() } dependencies { classpath 'com.android.tools.build:gradle:8.2.2' } }
+          allprojects { repositories { google(); mavenCentral() } }
+          B_EOF
+          cat > app/build.gradle << 'A_EOF'
+          apply plugin: 'com.android.application'
+          android {
+            namespace 'com.easyride.app'
+            compileSdk 34
+            defaultConfig { applicationId 'com.easyride.app'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+            buildTypes { release { minifyEnabled false } }
+            compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+          }
+          A_EOF
+          cat > app/src/main/AndroidManifest.xml << 'M_EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET" />
+            <application android:label="EasyRide" android:usesCleartextTraffic="true">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize">
+                <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          M_EOF
+          cat > app/src/main/java/com/easyride/app/MainActivity.java << 'J_EOF'
+          package com.easyride.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          public class MainActivity extends Activity {
+            protected void onCreate(Bundle b) {
+              super.onCreate(b);
+              WebView w = new WebView(this);
+              WebSettings s = w.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              w.setWebViewClient(new WebViewClient());
+              w.loadUrl("https://papaya-blancmange-0465b5.netlify.app/");
+              setContentView(w);
+            }
+          }
+          J_EOF
+      - run: gradle assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: EasyRide-APK
