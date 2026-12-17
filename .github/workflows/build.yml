@@ -13,7 +13,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm i -g @bubblewrap/cli
-      - run: yes Y | bubblewrap init --manifest=https://papaya-blancmange-0465b5.netlify.app/manifest.json --packageId=com.easyride.app --name="EasyRide" --display=standalone --themeColor="#000000" --backgroundColor="#ffffff" --startUrl="/" --enableNotifications --shortcuts=true
+      - run: bubblewrap init --manifest=https://papaya-blancmange-0465b5.netlify.app/manifest.json --packageId=com.easyride.app --name="EasyRide" --display=standalone --themeColor="#000000" --backgroundColor="#ffffff" --startUrl="/" --enableNotifications --shortcuts=true --jdkPath=$JAVA_HOME --androidSdkPath=$ANDROID_HOME
       - run: bubblewrap build
       - uses: actions/upload-artifact@v4
         with:
